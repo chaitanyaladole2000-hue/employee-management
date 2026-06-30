@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Employee Records</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 40px;
+    color: #1f2937;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+  p.subtitle {
+    color: #6b7280;
+    margin-top: 0;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 14px;
+  }
+  th {
+    color: #6b7280;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  tr:hover td { background: #f9fafb; }
+  .dept-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #e0e7ff;
+    color: #3730a3;
+  }
+  .salary { font-weight: 600; color: #047857; }
+  .actions button {
+    border: none;
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .actions button:hover { background: #fecaca; }
+  form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  form .full { grid-column: 1 / -1; }
+  label {
+    font-size: 13px;
+    color: #374151;
+    display: block;
+    margin-bottom: 4px;
+  }
+  input {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  button.submit {
+    grid-column: 1 / -1;
+    background: #4f46e5;
+    color: #fff;
+    border: none;
+    padding: 11px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.submit:hover { background: #4338ca; }
+  #error {
+    color: #b91c1c;
+    font-size: 13px;
+    margin-top: 8px;
+    grid-column: 1 / -1;
+  }
+  .empty {
+    text-align: center;
+    color: #9ca3af;
+    padding: 30px 0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Employee Records</h1>
+  <p class="subtitle">Spring Boot + Hibernate + MySQL </p>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Add Employee</h3>
+    <form id="employeeForm">
+      <div>
+        <label>Name</label>
+        <input type="text" id="name" required>
+      </div>
+      <div>
+        <label>Email</label>
+        <input type="email" id="email" required>
+      </div>
+      <div>
+        <label>Department</label>
+        <input type="text" id="department" required>
+      </div>
+      <div>
+        <label>Salary</label>
+        <input type="number" id="salary" required>
+      </div>
+      <button type="submit" class="submit">Add Employee</button>
+      <div id="error"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Salary</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="employeeRows"></tbody>
+    </table>
+    <div id="emptyState" class="empty" style="display:none;">No employees yet — add one above.</div>
+  </div>
+</div>
+
+<script>
+const API = '/api/employees';
+
+async function loadEmployees() {
+  const res = await fetch(API);
+  const employees = await res.json();
+  const rows = document.getElementById('employeeRows');
+  const empty = document.getElementById('emptyState');
+  rows.innerHTML = '';
+
+  if (employees.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  employees.forEach(emp => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${emp.id}</td>
+      <td>${emp.name}</td>
+      <td>${emp.email}</td>
+      <td><span class="dept-badge">${emp.department}</span></td>
+      <td class="salary">₹${Number(emp.salary).toLocaleString()}</td>
+      <td class="actions"><button onclick="deleteEmployee(${emp.id})">Delete</button></td>
+    `;
+    rows.appendChild(tr);
+  });
+}
+
+async function deleteEmployee(id) {
+  await fetch(`${API}/${id}`, { method: 'DELETE' });
+  loadEmployees();
+}
+
+document.getElementById('employeeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorDiv = document.getElementById('error');
+  errorDiv.textContent = '';
+
+  const payload = {
+    name: document.getElementById('name').value,
+    email: document.getElementById('email').value,
+    department: document.getElementById('department').value,
+    salary: parseFloat(document.getElementById('salary').value)
+  };
+
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    errorDiv.textContent = err.message || 'Something went wrong';
+    return;
+  }
+
+  document.getElementById('employeeForm').reset();
+  loadEmployees();
+});
+
+loadEmployees();
+</script>
+</body>
+</html>
